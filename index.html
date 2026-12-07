@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rateio UNIASSELVI - Presencial vs. Expansão</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .tab-active { background-color: #0f172a; color: #ffffff; box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.15); }
+    .tab-inactive { background-color: #ffffff; color: #475569; border: 1px solid #e2e8f0; }
+    .tab-inactive:hover { background-color: #f1f5f9; color: #0f172a; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Cabeçalho -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 rounded">UNIASSELVI</span>
+          <h1 class="text-xl font-bold tracking-tight">Rateio de Verba • Presencial & Expansão</h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">Google Ads (Expansão por Cidades/Siglas) & Meta Ads (Expansão por NEW) — Quadros Separados</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="loadSampleData()" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          Carregar Dados de Exemplo
+        </button>
+        <button onclick="clearAllData()" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-rose-950/60 hover:bg-rose-900/80 text-rose-200 border border-rose-800/60 transition cursor-pointer">
+          Limpar Tudo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+    <!-- Área de Upload -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Upload Google Ads -->
+      <div class="bg-white rounded-2xl border-2 border-dashed border-amber-300 hover:border-amber-500 p-5 transition relative">
+        <input type="file" id="file-google" accept=".csv" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleFileUpload(event, 'Google Ads')" />
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-extrabold text-sm">G</div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Importar CSV — Google Ads (UNIASSELVI)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Identifica cidades/siglas após <strong>GPRE-</strong> (ex: SP, BH, HAMBURGO, BELEM...)</p>
+            </div>
+          </div>
+          <span id="badge-google" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 campanhas</span>
+        </div>
+      </div>
+
+      <!-- Upload Meta Ads -->
+      <div class="bg-white rounded-2xl border-2 border-dashed border-blue-300 hover:border-blue-500 p-5 transition relative">
+        <input type="file" id="file-meta" accept=".csv" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleFileUpload(event, 'Meta Ads')" />
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-extrabold text-sm">M</div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Importar CSV — Meta Ads (UNIASSELVI)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Identifica nomenclatura <strong>NEW</strong> (ex: PREFB-NEW-BELEM)</p>
+            </div>
+          </div>
+          <span id="badge-meta" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 campanhas</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navegação por Produto / Visão -->
+    <section class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <div class="flex flex-wrap items-center gap-2" id="tabs-container">
+        <button onclick="setActiveTab('TODOS')" id="tab-TODOS" class="tab-active px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer">
+          Todos os Produtos (Visão Geral)
+        </button>
+        <button onclick="setActiveTab('Presencial')" id="tab-Presencial" class="tab-inactive px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Presencial
+        </button>
+        <button onclick="setActiveTab('Presencial Expansão')" id="tab-Presencial Expansão" class="tab-inactive px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Presencial Expansão
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleKeywordsModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer">
+          Regras de Cidades/Siglas
+        </button>
+        <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+          Exportar CSV Classificado
+        </button>
+      </div>
+    </section>
+
+    <!-- Painel de Ajuste Rápido de Cidades/Siglas (Oculto por padrão) -->
+    <section id="keywords-panel" class="hidden bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2">
+      <div class="flex items-center justify-between">
+        <h4 class="text-xs font-bold text-amber-900 uppercase tracking-wider">Dicionário de Cidades & Siglas para Expansão (Google Ads)</h4>
+        <button onclick="toggleKeywordsModal()" class="text-xs font-bold text-amber-800 hover:underline cursor-pointer">Fechar</button>
+      </div>
+      <p class="text-xs text-amber-800">
+        No Google Ads, qualquer campanha que contenha um desses tokens (separados por hífen/underline) é classificada automaticamente como <strong>Presencial Expansão</strong>. As demais (como <code>PRESENCIAL</code>, <code>DIREITO</code>, <code>GENERICA</code>, <code>FUMDESC</code>) vão para <strong>Presencial</strong>. Se surgir uma praça nova, basta adicioná-la abaixo separada por vírgula e clicar em Reprocessar:
+      </p>
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <input type="text" id="custom-cities-input" class="flex-1 text-xs font-mono bg-white border border-amber-300 rounded-lg px-3 py-2 text-slate-800" />
+        <button onclick="updateCitiesAndReclassify()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition cursor-pointer">
+          Reprocessar Classificação
+        </button>
+      </div>
+    </section>
+
+    <!-- Cards de Resumo Rápido -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Total Google Ads</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700" id="kpi-google-share">0%</span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-2" id="kpi-google-total">R$ 0,00</div>
+        <div class="text-xs text-slate-500 mt-1" id="kpi-google-count">0 campanhas</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Total Meta Ads</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700" id="kpi-meta-share">0%</span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-2" id="kpi-meta-total">R$ 0,00</div>
+        <div class="text-xs text-slate-500 mt-1" id="kpi-meta-count">0 campanhas</div>
+      </div>
+
+      <div class="bg-slate-900 text-white rounded-2xl border border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Investimento Total</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300" id="kpi-active-label">Todos os Produtos</span>
+        </div>
+        <div class="text-2xl font-extrabold text-white mt-2" id="kpi-grand-total">R$ 0,00</div>
+        <div class="text-xs text-slate-400 mt-1" id="kpi-grand-count">0 campanhas no total</div>
+      </div>
+    </section>
+
+    <!-- QUADROS SEPARADOS POR FERRAMENTA (GOOGLE ADS vs META ADS) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- QUADRO 1: EXCLUSIVO GOOGLE ADS -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="p-5 border-b border-slate-100 bg-amber-50/50 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-amber-500 text-white font-extrabold text-sm flex items-center justify-center shadow-sm">G</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Fechamento Google Ads</h3>
+              <p class="text-xs text-slate-500">Rateio exclusivo Google (Cidades/Siglas = Expansão)</p>
+            </div>
+          </div>
+          <button onclick="copyToolTable('Google Ads')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-amber-50 text-slate-700 border border-slate-200 shadow-xs transition cursor-pointer">
+            Copiar Quadro Google
+          </button>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                <th class="py-3 px-4">Produto</th>
+                <th class="py-3 px-4 text-right">Investimento (R$)</th>
+                <th class="py-3 px-4 text-right">% Share</th>
+                <th class="py-3 px-4 text-right">Camp.</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-google" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tfoot>
+              <tr class="bg-slate-900 text-white font-bold text-sm">
+                <td class="py-3.5 px-4">TOTAL GOOGLE ADS</td>
+                <td class="py-3.5 px-4 text-right text-amber-400" id="tfoot-google-total">R$ 0,00</td>
+                <td class="py-3.5 px-4 text-right">100,0%</td>
+                <td class="py-3.5 px-4 text-right" id="tfoot-google-count">0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- QUADRO 2: EXCLUSIVO META ADS -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="p-5 border-b border-slate-100 bg-blue-50/50 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center shadow-sm">M</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Fechamento Meta Ads</h3>
+              <p class="text-xs text-slate-500">Rateio exclusivo Meta (NEW = Expansão)</p>
+            </div>
+          </div>
+          <button onclick="copyToolTable('Meta Ads')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-blue-50 text-slate-700 border border-slate-200 shadow-xs transition cursor-pointer">
+            Copiar Quadro Meta
+          </button>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                <th class="py-3 px-4">Produto</th>
+                <th class="py-3 px-4 text-right">Investimento (R$)</th>
+                <th class="py-3 px-4 text-right">% Share</th>
+                <th class="py-3 px-4 text-right">Camp.</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-meta" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tfoot>
+              <tr class="bg-slate-900 text-white font-bold text-sm">
+                <td class="py-3.5 px-4">TOTAL META ADS</td>
+                <td class="py-3.5 px-4 text-right text-sky-400" id="tfoot-meta-total">R$ 0,00</td>
+                <td class="py-3.5 px-4 text-right">100,0%</td>
+                <td class="py-3.5 px-4 text-right" id="tfoot-meta-count">0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Gráficos Separados por Ferramenta -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h4 class="text-sm font-bold text-slate-900">Distribuição Google Ads (Presencial vs. Expansão)</h4>
+        <p class="text-xs text-slate-500 mb-4">Participação percentual dentro da conta Google</p>
+        <div class="h-56">
+          <canvas id="chart-google"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h4 class="text-sm font-bold text-slate-900">Distribuição Meta Ads (Presencial vs. Expansão)</h4>
+        <p class="text-xs text-slate-500 mb-4">Participação percentual dentro da conta Meta</p>
+        <div class="h-56">
+          <canvas id="chart-meta"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detalhamento de Campanhas -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Conferência de Campanhas Classificadas</h3>
+          <p class="text-xs text-slate-500">Verifique o gatilho identificado (cidade/sigla no Google ou NEW no Meta)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filter-tool" onchange="renderDashboard()" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none">
+            <option value="TODAS">Todas as Ferramentas</option>
+            <option value="Google Ads">Somente Google Ads</option>
+            <option value="Meta Ads">Somente Meta Ads</option>
+          </select>
+          <input type="text" id="search-campaign" oninput="renderDashboard()" placeholder="Buscar campanha ou cidade..." class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none w-48 sm:w-64" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[480px]">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 z-10">
+            <tr>
+              <th class="py-3 px-4">Ferramenta</th>
+              <th class="py-3 px-4">Produto</th>
+              <th class="py-3 px-4">Regra / Gatilho</th>
+              <th class="py-3 px-4">Nome da Campanha</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-right">Custo (R$)</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-campaigns" class="divide-y divide-slate-100 text-xs"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+    Copiado!
+  </div>
+
+  <script>
+    let campaigns = [];
+    let activeTab = 'TODOS';
+    let googleChart = null;
+    let metaChart = null;
+
+    let expansionCityTokens = [
+      'SP', 'SAO-PAULO', 'RJ', 'RIO-DE-JANEIRO', 'BH', 'BELO-HORIZONTE', 'DF', 'BSB', 'BRASILIA',
+      'BELEM', 'SAO-LUIS', 'CURITIBA', 'CWB', 'MANAUS', 'SALVADOR', 'SSA', 'ARACAJU', 'MACEIO',
+      'GOIANIA', 'GYN', 'PORTO-ALEGRE', 'POA', 'CHAPECO', 'CANOAS', 'NOVO-HAMBURGO', 'HAMBURGO', 'LAGES',
+      'FORTALEZA', 'RECIFE', 'NATAL', 'JOAO-PESSOA', 'TERESINA', 'CAMPO-GRANDE', 'CUIABA',
+      'FLORIANOPOLIS', 'JOINVILLE', 'BLUMENAU', 'ITAJAI', 'INDAIAL', 'TIMBO', 'BRUSQUE',
+      'LONDRINA', 'MARINGA', 'CASCAVEL', 'PONTA-GROSSA', 'CAMPINAS', 'GUARULHOS', 'OSASCO',
+      'SANTO-ANDRE', 'SAO-BERNARDO', 'SOROCABA', 'RIBEIRAO-PRETO', 'SAO-JOSE-DOS-CAMPOS',
+      'UBERLANDIA', 'JUIZ-DE-FORA', 'CONTAGEM', 'BETIM', 'VITORIA', 'VILA-VELHA', 'SERRA',
+      'PALMAS', 'PORTO-VELHO', 'RIO-BRANCO', 'BOA-VISTA', 'MACAPA', 'SANTAREM', 'IMPERATRIZ',
+      'FEIRA-DE-SANTANA', 'VITORIA-DA-CONQUISTA', 'CAMPINA-GRANDE', 'CARUARU', 'PETROLINA',
+      'ANAPOLIS', 'APARECIDA-DE-GOIANIA', 'PELOTAS', 'CAXIAS-DO-SUL', 'SANTA-MARIA', 'PASSO-FUNDO',
+      'CRICIUMA', 'JARAGUA-DO-SUL', 'PALHOCA', 'SAO-JOSE', 'BALNEARIO-CAMBORIU', 'NEW'
+    ];
+
+    const PRODUCTS = [
+      { name: 'Presencial', color: '#6366f1', badgeBg: 'bg-indigo-50', badgeText: 'text-indigo-700', dot: 'bg-indigo-500' },
+      { name: 'Presencial Expansão', color: '#10b981', badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-700', dot: 'bg-emerald-500' }
+    ];
+
+    const NON_EXPANSION_GPRE_TERMS = new Set([
+      'PRESENCIAL', 'DIREITO', 'GENERICA', 'FUMDESC', 'INSTITUCIONAL', 'BRAND', 'MARCA',
+      'CURSOS', 'OLD', 'V2', 'V3', 'REMA', 'REMARKETING', 'CATALOGO', 'VESTIBULAR', 'ENEM',
+      'PROUNI', 'FIES', 'BOLSA', 'BOLSAS', 'POS', 'GRADUACAO', 'SAUDE', 'ENGENHARIA', 'ADS'
+    ]);
+
+    function classifyCampaign(campaignName, tool) {
+      const upper = campaignName.toUpperCase().trim();
+
+      if (tool === 'Meta Ads') {
+        if (/(^|[-_ ])NEW($|[-_ ])/.test(upper)) {
+          return { product: 'Presencial Expansão', trigger: 'Meta: NEW' };
+        }
+        return { product: 'Presencial', trigger: 'Padrão Presencial' };
+      }
+
+      const tokens = upper.split(/[-_ ]+/);
+      for (const city of expansionCityTokens) {
+        if (city.includes('-')) {
+          if (upper.includes(city)) {
+            return { product: 'Presencial Expansão', trigger: `Cidade: ${city}` };
+          }
+        } else {
+          if (tokens.includes(city)) {
+            return { product: 'Presencial Expansão', trigger: `Praça/Sigla: ${city}` };
+          }
+        }
+      }
+
+      const gpreMatch = upper.match(/-GPRE-([A-Z]+)(?:-(?:CURSOS|OLD))*$/);
+      if (gpreMatch && gpreMatch[1] && !NON_EXPANSION_GPRE_TERMS.has(gpreMatch[1])) {
+        return { product: 'Presencial Expansão', trigger: `Praça GPRE: ${gpreMatch[1]}` };
+      }
+
+      return { product: 'Presencial', trigger: 'Padrão Presencial' };
+    }
+
+    function parseCurrency(val) {
+      if (val === null || val === undefined) return 0;
+      let str = String(val).replace(/["'R$\s]/g, '').trim();
+      if (!str || str === '--') return 0;
+      if (str.includes(',') && str.includes('.')) {
+        if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+          str = str.replace(/\./g, '').replace(',', '.');
+        } else {
+          str = str.replace(/,/g, '');
+        }
+      } else if (str.includes(',')) {
+        str = str.replace(',', '.');
+      }
+      const num = parseFloat(str);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatBRL(value) {
+      return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function parseCSVLine(line, delimiter) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === delimiter && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function parseCSVContent(text, tool) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+      if (lines.length === 0) return [];
+
+      let headerIdx = -1;
+      let delimiter = ',';
+
+      for (let i = 0; i < Math.min(lines.length, 15); i++) {
+        const line = lines[i];
+        const semiCount = (line.match(/;/g) || []).length;
+        const commaCount = (line.match(/,/g) || []).length;
+        const delim = semiCount > commaCount ? ';' : ',';
+        const cols = parseCSVLine(line, delim).map(c => c.replace(/^"|"$/g, '').toLowerCase());
+
+        if (cols.some(c => c.includes('campanha') || c.includes('campaign'))) {
+          headerIdx = i;
+          delimiter = delim;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) return [];
+
+      const headers = parseCSVLine(lines[headerIdx], delimiter).map(h => h.replace(/^"|"$/g, '').toLowerCase());
+      const nameIdx = headers.findIndex(h => h.includes('campanha') || h.includes('campaign'));
+      const costIdx = headers.findIndex(h => h.includes('custo') || h.includes('valor gasto') || h.includes('cost') || h.includes('amount spent'));
+      const statusIdx = headers.findIndex(h => h.includes('estado') || h.includes('status'));
+
+      if (nameIdx === -1 || costIdx === -1) return [];
+
+      const parsed = [];
+      for (let i = headerIdx + 1; i < lines.length; i++) {
+        const cols = parseCSVLine(lines[i], delimiter);
+        if (cols.length <= Math.max(nameIdx, costIdx)) continue;
+
+        const name = cols[nameIdx].replace(/^"|"$/g, '').trim();
+        if (!name || name.toLowerCase().startsWith('total')) continue;
+
+        const cost = parseCurrency(cols[costIdx]);
+        const status = statusIdx !== -1 && cols[statusIdx] ? cols[statusIdx].replace(/^"|"$/g, '').trim() : '-';
+        const classified = classifyCampaign(name, tool);
+
+        parsed.push({
+          tool,
+          name,
+          product: classified.product,
+          trigger: classified.trigger,
+          status,
+          cost
+        });
+      }
+      return parsed;
+    }
+
+    function handleFileUpload(event, tool) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+
+      campaigns = campaigns.filter(c => c.tool !== tool);
+
+      let processedFiles = 0;
+      let totalAdded = 0;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const items = parseCSVContent(e.target.result, tool);
+          campaigns = campaigns.concat(items);
+          totalAdded += items.length;
+          processedFiles++;
+          if (processedFiles === files.length) {
+            showToast(`${tool}: ${totalAdded} campanhas importadas!`);
+            renderDashboard();
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      });
+      event.target.value = '';
+    }
+
+    function toggleKeywordsModal() {
+      const panel = document.getElementById('keywords-panel');
+      document.getElementById('custom-cities-input').value = expansionCityTokens.join(', ');
+      panel.classList.toggle('hidden');
+    }
+
+    function updateCitiesAndReclassify() {
+      const raw = document.getElementById('custom-cities-input').value;
+      expansionCityTokens = raw.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      campaigns = campaigns.map(c => {
+        const res = classifyCampaign(c.name, c.tool);
+        return { ...c, product: res.product, trigger: res.trigger };
+      });
+      renderDashboard();
+      showToast('Classificação atualizada com as novas regras!');
+    }
+
+    function setActiveTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('#tabs-container button').forEach(btn => {
+        btn.className = btn.id === `tab-${tab}`
+          ? 'tab-active px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2'
+          : 'tab-inactive px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2';
+      });
+      renderDashboard();
+    }
+
+    function renderToolTable(tool, tbodyId, tfootTotalId, tfootCountId) {
+      const toolCampaigns = campaigns.filter(c => c.tool === tool);
+      const toolGrandTotal = toolCampaigns.reduce((acc, c) => acc + c.cost, 0);
+
+      const productsToShow = activeTab === 'TODOS'
+        ? PRODUCTS
+        : PRODUCTS.filter(p => p.name === activeTab);
+
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = '';
+
+      let displayedTotal = 0;
+      let displayedCount = 0;
+
+      productsToShow.forEach(prod => {
+        const items = toolCampaigns.filter(c => c.product === prod.name);
+        const sum = items.reduce((acc, c) => acc + c.cost, 0);
+        const share = toolGrandTotal > 0 ? (sum / toolGrandTotal) * 100 : 0;
+
+        displayedTotal += sum;
+        displayedCount += items.length;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+        tr.innerHTML = `
+          <td class="py-3.5 px-4 font-semibold text-slate-800 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full ${prod.dot}"></span>
+            ${prod.name}
+          </td>
+          <td class="py-3.5 px-4 text-right font-bold text-slate-900">${formatBRL(sum)}</td>
+          <td class="py-3.5 px-4 text-right">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full ${prod.badgeBg} ${prod.badgeText}">
+              ${share.toFixed(1).replace('.', ',')}%
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-right text-slate-600 font-medium">${items.length}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById(tfootTotalId).textContent = formatBRL(displayedTotal);
+      document.getElementById(tfootCountId).textContent = displayedCount;
+    }
+
+    function renderCharts() {
+      const googleData = PRODUCTS.map(p =>
+        campaigns.filter(c => c.tool === 'Google Ads' && c.product === p.name).reduce((s, c) => s + c.cost, 0)
+      );
+      const metaData = PRODUCTS.map(p =>
+        campaigns.filter(c => c.tool === 'Meta Ads' && c.product === p.name).reduce((s, c) => s + c.cost, 0)
+      );
+
+      const labels = PRODUCTS.map(p => p.name);
+      const colors = PRODUCTS.map(p => p.color);
+
+      if (googleChart) googleChart.destroy();
+      if (metaChart) metaChart.destroy();
+
+      const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11, family: 'Inter' } } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` ${ctx.label}: ${formatBRL(ctx.raw)}`
+            }
+          }
+        }
+      };
+
+      googleChart = new Chart(document.getElementById('chart-google'), {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: googleData, backgroundColor: colors, borderWidth: 2, borderColor: '#ffffff' }] },
+        options: commonOptions
+      });
+
+      metaChart = new Chart(document.getElementById('chart-meta'), {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: metaData, backgroundColor: colors, borderWidth: 2, borderColor: '#ffffff' }] },
+        options: commonOptions
+      });
+    }
+
+    function renderDashboard() {
+      const gAll = campaigns.filter(c => c.tool === 'Google Ads');
+      const mAll = campaigns.filter(c => c.tool === 'Meta Ads');
+      document.getElementById('badge-google').textContent = `${gAll.length} campanhas`;
+      document.getElementById('badge-meta').textContent = `${mAll.length} campanhas`;
+
+      const scoped = activeTab === 'TODOS' ? campaigns : campaigns.filter(c => c.product === activeTab);
+      const gScoped = scoped.filter(c => c.tool === 'Google Ads');
+      const mScoped = scoped.filter(c => c.tool === 'Meta Ads');
+
+      const gSum = gScoped.reduce((s, c) => s + c.cost, 0);
+      const mSum = mScoped.reduce((s, c) => s + c.cost, 0);
+      const grandSum = gSum + mSum;
+
+      document.getElementById('kpi-google-total').textContent = formatBRL(gSum);
+      document.getElementById('kpi-google-count').textContent = `${gScoped.length} campanhas`;
+      document.getElementById('kpi-google-share').textContent = grandSum > 0 ? `${((gSum / grandSum) * 100).toFixed(1).replace('.', ',')}%` : '0%';
+
+      document.getElementById('kpi-meta-total').textContent = formatBRL(mSum);
+      document.getElementById('kpi-meta-count').textContent = `${mScoped.length} campanhas`;
+      document.getElementById('kpi-meta-share').textContent = grandSum > 0 ? `${((mSum / grandSum) * 100).toFixed(1).replace('.', ',')}%` : '0%';
+
+      document.getElementById('kpi-grand-total').textContent = formatBRL(grandSum);
+      document.getElementById('kpi-grand-count').textContent = `${scoped.length} campanhas no total`;
+      document.getElementById('kpi-active-label').textContent = activeTab === 'TODOS' ? 'Todos os Produtos' : activeTab;
+
+      renderToolTable('Google Ads', 'tbody-google', 'tfoot-google-total', 'tfoot-google-count');
+      renderToolTable('Meta Ads', 'tbody-meta', 'tfoot-meta-total', 'tfoot-meta-count');
+      renderCharts();
+
+      const toolFilter = document.getElementById('filter-tool').value;
+      const searchQuery = document.getElementById('search-campaign').value.toLowerCase();
+
+      const filteredList = scoped
+        .filter(c => toolFilter === 'TODAS' || c.tool === toolFilter)
+        .filter(c => c.name.toLowerCase().includes(searchQuery) || c.trigger.toLowerCase().includes(searchQuery))
+        .sort((a, b) => b.cost - a.cost);
+
+      const tbodyCamp = document.getElementById('tbody-campaigns');
+      tbodyCamp.innerHTML = '';
+
+      if (filteredList.length === 0) {
+        tbodyCamp.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhuma campanha encontrada.</td></tr>`;
+        return;
+      }
+
+      filteredList.forEach(c => {
+        const prodMeta = PRODUCTS.find(p => p.name === c.product);
+        const toolBadge = c.tool === 'Google Ads'
+          ? 'bg-amber-100 text-amber-800 border-amber-200'
+          : 'bg-blue-100 text-blue-800 border-blue-200';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-md font-bold text-[11px] border ${toolBadge}">${c.tool}</span>
+          </td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full font-semibold text-[11px] ${prodMeta.badgeBg} ${prodMeta.badgeText}">${c.product}</span>
+          </td>
+          <td class="py-3 px-4 whitespace-nowrap text-[11px] font-medium text-slate-500">${c.trigger}</td>
+          <td class="py-3 px-4 font-mono text-slate-700">${c.name}</td>
+          <td class="py-3 px-4 text-slate-500">${c.status}</td>
+          <td class="py-3 px-4 text-right font-bold text-slate-900 whitespace-nowrap">${formatBRL(c.cost)}</td>
+        `;
+        tbodyCamp.appendChild(tr);
+      });
+    }
+
+    function copyToolTable(tool) {
+      const toolCampaigns = campaigns.filter(c => c.tool === tool);
+      const toolGrandTotal = toolCampaigns.reduce((acc, c) => acc + c.cost, 0);
+      const productsToShow = activeTab === 'TODOS' ? PRODUCTS : PRODUCTS.filter(p => p.name === activeTab);
+
+      let tsv = `UNIASSELVI - ${tool.toUpperCase()}\nProduto\tInvestimento (R$)\t% Share\tCampanhas\n`;
+      let totalSum = 0;
+      let totalCount = 0;
+
+      productsToShow.forEach(prod => {
+        const items = toolCampaigns.filter(c => c.product === prod.name);
+        const sum = items.reduce((acc, c) => acc + c.cost, 0);
+        const share = toolGrandTotal > 0 ? (sum / toolGrandTotal) * 100 : 0;
+        totalSum += sum;
+        totalCount += items.length;
+        tsv += `${prod.name}\t${sum.toFixed(2).replace('.', ',')}\t${share.toFixed(1).replace('.', ',')}%\t${items.length}\n`;
+      });
+
+      tsv += `TOTAL ${tool.toUpperCase()}\t${totalSum.toFixed(2).replace('.', ',')}\t100,0%\t${totalCount}`;
+
+      navigator.clipboard.writeText(tsv).then(() => {
+        showToast(`Quadro ${tool} (UNIASSELVI) copiado!`);
+      });
+    }
+
+    function exportCSV() {
+      if (!campaigns.length) {
+        showToast('Nenhum dado carregado para exportar.');
+        return;
+      }
+      let csv = 'Marca;Ferramenta;Produto;Gatilho_Identificado;Campanha;Status;Custo_BRL\n';
+      campaigns.forEach(c => {
+        csv += `"UNIASSELVI";"${c.tool}";"${c.product}";"${c.trigger}";"${c.name}";"${c.status}";"${c.cost.toFixed(2).replace('.', ',')}"\n`;
+      });
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rateio_uniasselvi_presencial_expansao.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2800);
+    }
+
+    function clearAllData() {
+      campaigns = [];
+      renderDashboard();
+      showToast('Dados limpos.');
+    }
+
+    function loadSampleData() {
+      const googleSample = `RATEIO GOOGLE PRESENCIAL UNIASSELVI
+1 de novembro de 2026 - 30 de novembro de 2026
+Campanha,Estado da campanha,Tipo de campanha,Código da moeda,Custo
+A-PRE-GG-ONG-CAP-GRA-CONV-MIST-GENE-BR-PMAX-CPC-GPRE-PRESENCIAL,Ativada,Performance Max,BRL,"12163,68"
+A-PRE-GG-ONG-CAP-GRA-CONV-MIST-GENE-BR-DGEN-CPC-GPRE-PRESENCIAL,Pausada,Geração de demanda,BRL,"9125,90"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PMAX-CPC-GPRE-DIREITO,Ativada,Performance Max,BRL,"6489,97"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-SP-CURSOS-OLD,Pausada,Pesquisa,BRL,"6191,83"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-SP-OLD,Pausada,Pesquisa,BRL,"6155,22"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-GENERICA,Pausada,Pesquisa,BRL,"6080,83"
+A-PRE-GG-ONG-CAP-GRA-CONV-MIST-GENE-BR-PMAX-CPC-GPRE-FUMDESC,Pausada,Performance Max,BRL,"6079,12"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-BELEM-CURSOS-OLD,Pausada,Pesquisa,BRL,"5554,20"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-BELEM-OLD,Pausada,Pesquisa,BRL,"5464,00"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-FUMDESC,Pausada,Pesquisa,BRL,"5423,55"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-BH-OLD,Pausada,Pesquisa,BRL,"4982,17"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-BH-CURSOS-OLD,Pausada,Pesquisa,BRL,"4820,74"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-SAO-LUIS-CURSOS-OLD,Pausada,Pesquisa,BRL,"4800,02"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-BRASILIA-CURSOS-OLD,Pausada,Pesquisa,BRL,"4748,32"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-BRASILIA-OLD,Pausada,Pesquisa,BRL,"4735,13"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-CURITIBA-CURSOS-OLD,Pausada,Pesquisa,BRL,"4552,42"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-CURITIBA-OLD,Pausada,Pesquisa,BRL,"4523,04"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-SAO-LUIS-OLD,Pausada,Pesquisa,BRL,"4458,38"
+A-PRE-GG-ONG-CAP-GRA-CONV-PADR-GENE-BR-PESQ-CPC-GPRE-HAMBURGO-CURSOS-OLD,Pausada,Pesquisa,BRL,"1557,69"`;
+
+      const metaSample = `Nome da campanha,"Status de veiculação","Nível de veiculação","Valor gasto (BRL)","Início dos relatórios","Encerramento dos relatórios"
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-BELEM,active,campaign,5196.94,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-INSTITUCIONAL_VER05,active,campaign,11882.31,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-SAO-PAULO,active,campaign,6240.73,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-SAO-LUIS,active,campaign,4874.3,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-MANAUS,active,campaign,4923.31,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-SALVADOR,active,campaign,5585.23,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-RJ,active,campaign,5139.29,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-ARACAJU,active,campaign,3113.61,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-MACEIO,active,campaign,4308.45,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-BH,active,campaign,5021.78,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-BRASILIA,active,campaign,4814.15,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-CURITIBA,active,campaign,4662.61,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-GOIANIA,active,campaign,3928.51,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-PORTO-ALEGRE,active,campaign,3590.22,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-INSTITUCIONAL_REMARKETING,active,campaign,8899.77,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-CHAPECO,active,campaign,2661.54,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-GENERICA_CATALOGO_PRESENCIAL,active,campaign,2989.65,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-CANOAS,active,campaign,2498.18,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-PADR-GENE-BR-MIST-CPC-PREFB-NEW-NOVO-HAMBURGO,active,campaign,2427.74,2026-11-01,2026-11-30
+A-PRE-FB-ONG-CAP-GRA-CONV-MIST-GENE-BR-MIST-CPC-PREFB-NEW-LAGES,active,campaign,1717.16,2026-11-01,2026-11-30`;
+
+      campaigns = [
+        ...parseCSVContent(googleSample, 'Google Ads'),
+        ...parseCSVContent(metaSample, 'Meta Ads')
+      ];
+      renderDashboard();
+      showToast('Dados UNIASSELVI carregados!');
+    }
+
+    loadSampleData();
+  </script>
+</body>
+</html>
